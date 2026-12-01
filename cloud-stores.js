@@ -1,8 +1,9 @@
 import { createCipheriv, createDecipheriv, randomBytes } from 'node:crypto';
 
 export function createCloudStores(Store) {
-  const { UPSTASH_REDIS_REST_URL: url, UPSTASH_REDIS_REST_TOKEN: token,
-    SESSION_SECRET: secret, SESSION_ENCRYPTION_KEY: encodedKey } = process.env;
+  const { SESSION_SECRET: secret, SESSION_ENCRYPTION_KEY: encodedKey } = process.env;
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
   const key = Buffer.from(encodedKey || '', 'hex');
   if (!url || new URL(url).protocol !== 'https:' || !token ||
       !secret || Buffer.byteLength(secret) < 32 || !/^[a-f0-9]{64}$/i.test(encodedKey || '')) {
