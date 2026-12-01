@@ -13,6 +13,7 @@ import {
   insertRow,
   updateRow
 } from './database.js';
+import { createReport, liveScript } from './report-builder.mjs';
 import { crudPage, loginPage } from './views.js';
 
 const app = express();
@@ -40,7 +41,7 @@ app.use((req, res, next) => {
   if (!trustedHosts.has(req.get('host')?.toLowerCase())) return res.sendStatus(400);
   res.set({
     'Cache-Control': 'no-store',
-    'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+    'Content-Security-Policy': "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; img-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
     'Referrer-Policy': 'same-origin',
     'X-Content-Type-Options': 'nosniff'
   });
@@ -51,6 +52,7 @@ app.use((req, res, next) => {
 });
 
 app.use('/assets', express.static(fileURLToPath(new URL('./public/assets/', import.meta.url))));
+app.get('/assets/tabla-en-vivo.js', (_req, res) => res.type('js').send(liveScript));
 app.use(express.urlencoded({ extended: false, limit: '256kb', parameterLimit: 200 }));
 app.use(session({
   name: cookieName,
@@ -160,8 +162,8 @@ app.post('/login', loginLimiter, async (req, res) => {
 app.get('/sesion', requireSession, async (req, res) => {
   const { username, password } = req.session.credentials;
   const { database } = req.session.user;
-  const flash = consumeFlash(req);
   const query = req.query ?? {};
+  const flash = query.actualizar === '1' ? null : consumeFlash(req);
 
   try {
     const workspace = await getTableWorkspace(username, password, database, query.tabla, {
@@ -191,6 +193,14 @@ app.get('/sesion', requireSession, async (req, res) => {
       isNew: false
     }));
   }
+});
+
+app.get('/sesion/reporte.rdl', requireSession, (req, res) => {
+  const { database } = req.session.user;
+  const table = typeof req.query.tabla === 'string' ? req.query.tabla.slice(0, 257) : '';
+  const server = (process.env.SQL_HOST || '172.26.35.19') + ',' + (process.env.SQL_PORT || '1433');
+  res.attachment('Informe-BI-' + database + '.rdl').type('application/xml')
+    .send(createReport({ database, server, table }));
 });
 
 app.post('/sesion/base', requireSession, async (req, res) => {

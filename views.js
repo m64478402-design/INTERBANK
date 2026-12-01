@@ -15,6 +15,7 @@ function layout(title, content, wide = false) {
   <title>${escapeHtml(title)} | Soporte de decisiones</title>
   <link rel="stylesheet" href="/assets/styles.css">
   <script src="/assets/login.js" defer></script>
+  ${wide ? '<script src="/assets/tabla-en-vivo.js" defer></script>' : ''}
 </head>
 <body${wide ? ' class="is-workspace"' : ''}>
   ${content}
@@ -296,9 +297,10 @@ export function crudPage({ user, databases: dbList, workspace, flash, isNew = fa
       <div class="toolbar card">
         <div class="toolbar-info">
           <h1 id="page-title">${escapeHtml(selected.fullName)}</h1>
-          <p>${totalRows} registro${totalRows === 1 ? '' : 's'}${search ? ` filtrado${totalRows === 1 ? '' : 's'}` : ''} · ${selected.columns.length} columnas${hasKey ? '' : ' · Sin clave única (solo lectura/inserción)'}</p>
+          <p id="tabla-conteo">${totalRows} registro${totalRows === 1 ? '' : 's'}${search ? ` filtrado${totalRows === 1 ? '' : 's'}` : ''} · ${selected.columns.length} columnas${hasKey ? '' : ' · Sin clave única (solo lectura/inserción)'}</p>
         </div>
         <div class="toolbar-actions">
+          <a class="btn ghost" href="/sesion/reporte.rdl?tabla=${encodeURIComponent(selected.fullName)}">Informe Report Builder</a>
           <form method="get" action="/sesion" class="search-form">
             <input type="hidden" name="tabla" value="${escapeHtml(selected.fullName)}">
             ${sortColumn ? `<input type="hidden" name="orden" value="${escapeHtml(sortColumn)}">` : ''}
@@ -311,7 +313,8 @@ export function crudPage({ user, databases: dbList, workspace, flash, isNew = fa
         </div>
       </div>
       ${renderRecordForm({ selected, editRow, editKey, isNew, state: { page, search, sortColumn, sortDir } })}
-      <section class="card table-card" aria-label="Registros de la tabla">
+      <p id="tabla-estado">Actualización automática cada 15 segundos.</p>
+      <section id="tabla-registros" class="card table-card" aria-label="Registros de la tabla">
         <div class="table-wrap">
           <table class="data-table">
             <thead>
